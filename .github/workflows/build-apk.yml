@@ -1,0 +1,57 @@
+name: Build NexusVPN Debug APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          if [ -f "untitled.zip" ]; then
+            unzip -o untitled.zip -x ".github/*"
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 35
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Download libbox.aar if available
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/libs
+          AAR_URL=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/SagerNet/sing-box/releases/latest" \
+            | jq -r '.assets[]?.browser_download_url | select(test("libbox.*\\.aar$|\\.aar$"; "i"))' \
+            | head -n 1 || true)
+          if [ -n "$AAR_URL" ] && [ "$AAR_URL" != "null" ]; then
+            curl -fsSL "$AAR_URL" -o app/libs/libbox.aar || rm -f app/libs/libbox.aar
+          fi
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexusVPN-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
