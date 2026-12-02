@@ -12,13 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip NexusVPN_Fixed if present
-        run: |
-          if [ -f "NexusVPN_Fixed.zip" ]; then
-            unzip -o NexusVPN_Fixed.zip -x ".github/*"
-          elif [ -f "untitled.zip" ]; then
-            unzip -o untitled.zip -x ".github/*"
-          fi
+      - name: Unzip NexusVPN_v2
+        run: unzip -o NexusVPN_v2.zip -x ".github/*"
 
       - uses: actions/setup-java@v4
         with:
@@ -40,7 +35,6 @@ jobs:
             "https://api.github.com/repos/Leadaxe/sing-box-lx/releases/latest" \
             | jq -r '.assets[]?.browser_download_url | select(test("libbox-[0-9].*\\.aar$"))' \
             | head -n 1)
-          echo "Downloading $AAR_URL"
           curl -fSL "$AAR_URL" -o app/libs/libbox.aar
 
       - name: Make gradlew executable
