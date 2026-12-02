@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip NexusVPN_v2
+      - name: Unzip NexusVPN_v3
         run: unzip -o NexusVPN_v3.zip -x ".github/*"
 
       - uses: actions/setup-java@v4
