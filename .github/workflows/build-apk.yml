@@ -12,9 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip project
+      - name: Unzip NexusVPN_Fixed if present
         run: |
-          if [ -f "untitled.zip" ]; then
+          if [ -f "NexusVPN_Fixed.zip" ]; then
+            unzip -o NexusVPN_Fixed.zip -x ".github/*"
+          elif [ -f "untitled.zip" ]; then
             unzip -o untitled.zip -x ".github/*"
           fi
 
@@ -29,18 +31,17 @@ jobs:
           yes | "$SDK_MANAGER" --licenses > /dev/null 2>&1 || true
           "$SDK_MANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Download libbox.aar if available
+      - name: Download libbox.aar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p app/libs
           AAR_URL=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
-            "https://api.github.com/repos/SagerNet/sing-box/releases/latest" \
-            | jq -r '.assets[]?.browser_download_url | select(test("libbox.*\\.aar$|\\.aar$"; "i"))' \
-            | head -n 1 || true)
-          if [ -n "$AAR_URL" ] && [ "$AAR_URL" != "null" ]; then
-            curl -fsSL "$AAR_URL" -o app/libs/libbox.aar || rm -f app/libs/libbox.aar
-          fi
+            "https://api.github.com/repos/Leadaxe/sing-box-lx/releases/latest" \
+            | jq -r '.assets[]?.browser_download_url | select(test("libbox-[0-9].*\\.aar$"))' \
+            | head -n 1)
+          echo "Downloading $AAR_URL"
+          curl -fSL "$AAR_URL" -o app/libs/libbox.aar
 
       - name: Make gradlew executable
         run: chmod +x gradlew
@@ -54,3 +55,4 @@ jobs:
         with:
           name: NexusVPN-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
